@@ -163,22 +163,49 @@ i.ph{display:grid;place-items:center;background:#dfe6f7}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<style>
+#load{position:absolute;inset:0;z-index:9;background:linear-gradient(#0e1a3c,#0e193b,#0d1738,#0c1534,#0a132f,#0a112c,#091029);color:#fff;transition:opacity .45s}
+#load.gone{opacity:0;pointer-events:none}
+#load img{position:absolute;object-fit:contain}
+#load img{left:calc(var(--w) + 14px);top:calc(-129.3px + 36.14vh);width:calc(100% - var(--w) - 29px);height:calc(100% - (-129.3px + 36.14vh) - (-131.8px + 35.09vh))}
+#load p{position:absolute;left:calc(var(--w) + 20px);right:20px;bottom:34px;margin:0;text-align:center;font-size:17px;font-weight:500;line-height:1.4}
+#load .n{font-variant-numeric:tabular-nums}
+#load i{display:block;position:relative;width:260px;max-width:80%;height:6px;margin:10px auto 0;border-radius:3px;overflow:hidden}
+#load i:before{content:'';position:absolute;inset:0;background:#fff;opacity:.25}
+#load .b{display:block;position:relative;width:3%;height:100%;border-radius:3px;background:#fff;transition:width .3s}
+@media (max-width:820px){#load{background:linear-gradient(#0e1a3c,#0e193b,#0d1838,#0c1534,#0b1330,#0a122c,#091029)}
+#load img{left:calc(0px + 0px);top:calc(69px);width:calc(100% - 0px - 0px);height:calc(100% - (69px) - (68px))}
+#load p{left:10px;right:10px;bottom:22px}}
+@media (prefers-reduced-motion:reduce){#load,#load .b{transition:none}}
+</style>
 </head>
 <body>
 <div id="map"><canvas id="c" tabindex="0" aria-label="3D map of Switzerland, coloured by travel time"></canvas><div id="pins"></div>
 <div id="key"><p>Travel time from <span id="ko"></span></p><canvas id="kc" width="300" height="1" aria-hidden="true"></canvas><div id="kt"></div></div>
-<div id="say" role="status" hidden></div></div>
+<div id="say" role="status" hidden></div><div id="load"><picture><source media="(max-width:820px)" srcset="start-phone.webp"><img src="start.webp" alt="" fetchpriority="high"></picture><p role="status"><span class="w">The map is loading</span> <span class="n"></span><i><b class="b"></b></i></p></div></div>
 <div id="panel">
   <div id="ask">
     <h1 id="h">Where to go today</h1>
-    <div id="from"><label for="q">From</label><input id="q" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="hits" value="Zürich HB"><button id="here" aria-label="Use my location" title="Use my location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6.500"/><circle cx="12" cy="12" r="1.500" fill="currentColor"/><path d="M12 1.500v4M12 18.500v4M1.500 12h4M18.500 12h4"/></svg></button><ul id="hits" role="listbox" hidden></ul></div>
+    <div id="from"><label for="q">From</label><input id="q" onfocus="this.select()" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="hits" value="Zürich HB"><button id="here" aria-label="Use my location" title="Use my location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6.500"/><circle cx="12" cy="12" r="1.500" fill="currentColor"/><path d="M12 1.500v4M12 18.500v4M1.500 12h4M18.500 12h4"/></svg></button><ul id="hits" role="listbox" hidden></ul></div>
     <div id="days" role="radiogroup" aria-label="Day"></div>
-    <div id="set"><label>Leave from <select id="t" aria-label="Leave from"></select></label><div id="far"><label for="lim"><span id="lt"></span></label><input id="lim" type="range" min="30" max="300" step="15"></div></div>
+    <div id="set"><label>Leave from <select id="t" aria-label="Leave from"><option value="540">09:00</option></select></label><div id="far"><label for="lim"><span id="lt">Up to 2 h away</span></label><input id="lim" type="range" min="30" max="300" step="15" value="120" style="--v:33.3%"></div></div>
     <div id="kinds" role="radiogroup" aria-label="What you like"></div>
   </div>
-  <div id="out"><p id="lead"></p><ul id="list"></ul><button id="more" hidden>Show more places</button><p id="foot"></p></div>
+  <div id="out"><p id="lead">Pick your station. The map shows where the sun shines, how deep the snow is and how long the way is by train, bus, boat and lift.</p><ul id="list"></ul><button id="more" hidden>Show more places</button><p id="foot"></p></div>
   <div id="trip" hidden></div>
 </div>
-<script type="module" src="app.js?my31h4wi"></script>
+<script>(() => {
+  const L = document.getElementById('load'), $ = s => L.querySelector(s), ALL = 3923019 || 4e6, F = window.fetch, val = {}; let got = 0, on = true, typed = null, hit = null;
+  const say = t => { $('.w').textContent = t }, key = b => b.id ? '#' + b.id : b.textContent.replace(/\s+/g, ' ').trim();
+  const add = window.mapBytes = n => { got += n; if (on) { const p = Math.min(99, Math.round(got / ALL * 100)) + '%'; $('.b').style.width = p; $('.n').textContent = p } };
+  window.fetch = async (u, o) => { if (!on) return F(u, o); let r; for (let k = 0; ; k++) try { r = await F(u, o); break } catch (e) { if (k > 2 || o) throw e; await new Promise(r => setTimeout(r, 500 * (k + 1))) } if (!r.ok || !r.body || !on) return r; return new Response(r.body.pipeThrough(new TransformStream({ transform(c, k) { add(c.byteLength); k.enqueue(c) } })), { status: r.status, headers: r.headers }) };
+  const inp = e => { if (on && e.target.id) typed = { id: e.target.id, v: e.target.value } }, sub = e => { if (on) { e.preventDefault(); e.stopPropagation(); say('The map is loading, then you can go on') } }, clk = e => { if (!on || !e.isTrusted) return; const b = e.target.closest('button'); if (!b || L.contains(b)) return; e.preventDefault(); e.stopPropagation(); hit = key(b); say('The map is loading, then this opens') };
+  addEventListener('input', inp, true); addEventListener('submit', sub, true); addEventListener('click', clk, true);
+  const end = () => { if (!on) return; on = false; window.fetch = F; removeEventListener('input', inp, true); removeEventListener('submit', sub, true); removeEventListener('click', clk, true); $('.b').style.width = '100%';
+    requestAnimationFrame(() => requestAnimationFrame(() => { L.classList.add('gone'); setTimeout(() => L.remove(), 600); if (typed?.v) { const e = document.getElementById(typed.id); if (e) { e.focus({ preventScroll: true }); e.value = typed.v; e.dispatchEvent(new Event('input', { bubbles: true })) } } else if (hit) [...document.querySelectorAll('button')].find(b => key(b) === hit)?.click() })) };
+  for (const k of ['ready', 'loaded']) Object.defineProperty(window, k, { configurable: true, get: () => val[k], set(v) { val[k] = v; if (v) end() } });
+  window.noMap = () => { if (on) { say('The map could not load. Reload the page to try again.'); $('.n').textContent = ''; $('i').remove() } };
+})();</script>
+<script type="module" src="app.js?my4ivmp3"></script>
 </body>
 </html>
